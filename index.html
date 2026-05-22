@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mini Hack — Watch Dogs Style</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#06080a;
+    --panel:#0f1618;
+    --glow: #00ffd5;
+    --accent:#00b0ff;
+    --danger:#ff2d55;
+    --muted:#7a8a90;
+    --slot:#0b2328;
+  }
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,#050607 0%, #0b1112 100%);font-family:'Share Tech Mono', monospace;color:#cfeef6;}
+  .app{
+    max-width:1100px;margin:28px auto;padding:20px;border-radius:10px;background:
+      linear-gradient(180deg, rgba(0,0,0,0.45), rgba(255,255,255,0.02)),
+      repeating-linear-gradient(90deg, rgba(0,0,0,0.04) 0 1px, transparent 1px 8px);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.7), 0 0 40px rgba(0,176,255,0.03) inset;
+    border:1px solid rgba(0,176,255,0.06);
+  }
+
+  header{
+    display:flex;align-items:center;justify-content:space-between;padding:12px 10px;
+    border-bottom:1px solid rgba(255,255,255,0.03);
+  }
+  .brand{
+    display:flex;align-items:center;gap:14px;
+  }
+  .logo{
+    width:56px;height:56px;border-radius:8px;background:
+      linear-gradient(135deg, rgba(0,176,255,0.12), rgba(0,255,213,0.06));
+    display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--glow);
+    box-shadow: 0 6px 18px rgba(0,176,255,0.06);
+    border:1px solid rgba(0,176,255,0.06);
+  }
+  h1{font-size:18px;margin:0;color:var(--glow)}
+  p.lead{margin:0;color:var(--muted);font-size:12px}
+
+  .controls{
+    display:flex;gap:8px;align-items:center;
+  }
+  .chip{
+    padding:6px 10px;border-radius:6px;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+    border:1px solid rgba(255,255,255,0.03);font-size:13px;color:var(--muted)
+  }
+
+  .main{
+    display:flex;gap:18px;padding:18px;
+  }
+
+  /* Left side: wires */
+  .left{
+    flex:1.1;background:linear-gradient(180deg, rgba(0,0,0,0.15), rgba(255,255,255,0.01));
+    padding:18px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);
+    min-height:420px;position:relative;
+  }
+  .level-title{font-size:14px;margin-bottom:8px;color:var(--accent)}
+  .wires{
+    display:grid;grid-template-columns:repeat(2,1fr);gap:10px;
+  }
+  .color-group{
+    background:linear-gradient(180deg, rgba(0,0,0,0.12), rgba(255,255,255,0.01));
+    border-radius:6px;padding:10px;border:1px solid rgba(255,255,255,0.02);
+    min-height:90px;position:relative;
+  }
+  .group-name{font-size:12px;margin:0 0 6px 0;color:var(--muted)}
+  .wire-slot{
+    height:18px;border-radius:4px;margin-bottom:6px;background:linear-gradient(90deg, rgba(255,255,255,0.02), transparent);
+    display:flex;align-items:center;padding-left:8px;user-select:none;cursor:grab;
+    border:1px solid rgba(255,255,255,0.02);
+  }
+  .wire-handle{
+    width:14px;height:14px;border-radius:3px;margin-right:8px;flex-shrink:0;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.3) inset;
+  }
+
+  /* Right side: targets */
+  .right{
+    flex:1;background:linear-gradient(180deg, rgba(0,0,0,0.12), rgba(255,255,255,0.01));
+    padding:18px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);
+    min-height:420px;display:flex;flex-direction:column;justify-content:space-between;
+  }
+  .targets-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
+  .target-card{
+    background:linear-gradient(180deg, rgba(0,0,0,0.08), rgba(255,255,255,0.01));
+    padding:12px;border-radius:8px;border:1px solid rgba(255,255,255,0.02);
+    min-height:140px;position:relative;
+  }
+  .target-row{display:flex;flex-direction:column;gap:8px}
+  .target-slot{
+    height:18px;border-radius:4px;border:2px dashed rgba(255,255,255,0.03);
+    display:flex;align-items:center;padding-left:8px;gap:8px;background:var(--slot);
+  }
+  .target-slot.filled{border-style:solid;opacity:0.95}
+
+  /* progress */
+  .progress-wrap{margin-top:10px}
+  .progress{
+    height:18px;border-radius:12px;background:rgba(255,255,255,0.02);overflow:hidden;border:1px solid rgba(255,255,255,0.03);
+  }
+  .progress .bar{
+    height:100%;width:0%;background:linear-gradient(90deg,var(--glow),var(--accent));box-shadow:0 6px 20px rgba(0,176,255,0.16);
+    transition:width 700ms cubic-bezier(.2,.9,.2,1);
+  }
+  .progress-info{display:flex;justify-content:space-between;margin-top:6px;font-size:12px;color:var(--muted)}
+
+  /* top small HUD */
+  .hud{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .hud .tag{padding:6px 10px;border-radius:6px;background:rgba(255,255,255,0.02);font-size:12px;color:var(--muted);border:1px solid rgba(255,255,255,0.02)}
+
+  /* modal SMS */
+  .modal{
+    position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg, rgba(1,1,1,0.6), rgba(1,1,1,0.85));
+    z-index:200;backdrop-filter: blur(4px);opacity:0;pointer-events:none;transition:opacity .25s;
+  }
+  .modal.show{opacity:1;pointer-events:auto}
+  .sms{
+    width:400px;background:linear-gradient(180deg,#021517,#032427);border-radius:12px;padding:18px;border:1px solid rgba(0,255,213,0.08);
+    box-shadow:0 20px 80px rgba(0,0,0,0.7);
+  }
+  .sms h3{margin:0;color:var(--glow);font-size:16px}
+  .sms p{color:#bdeee6;margin-top:10px;font-size:14px;line-height:1.4}
+  .sms .ok{display:inline-block;margin-top:14px;padding:8px 12px;border-radius:8px;background:linear-gradient(90deg,var(--glow),var(--accent));color:#001;cursor:pointer;font-weight:700;border:none}
+  /* small responsiveness */
+  @media (max-width:900px){
+    .main{flex-direction:column}
+    .targets-grid{grid-template-columns:1fr}
+    .wires{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="app" role="application" aria-label="Watch Dogs style hack mini game">
+  <header>
+    <div class="brand">
+      <div class="logo">WD</div>
+      <div>
+        <h1>MINI HACK</h1>
+        <p class="lead">Connect wires left → right. No hints. 3 levels — fill the progress to 100%.</p>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="chip">LEVEL <span id="levelNum">1</span>/3</div>
+      <div class="chip">TARGET: connect each wire to its color</div>
+    </div>
+  </header>
+
+  <section class="main">
+    <div class="left" id="leftPanel">
+      <div class="level-title">Станция: <span id="levelLabel">LEVEL 1</span></div>
+      <div class="wires" id="wiresContainer">
+        <!-- dynamic -->
+      </div>
+    </div>
+
+    <div class="right">
+      <div>
+        <div class="hud">
+          <div class="tag">Progress</div>
+          <div class="tag" id="connectedCount">Connected: 0</div>
+        </div>
+
+        <div style="margin-top:10px" class="targets-grid" id="targetsContainer">
+          <!-- dynamic -->
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress" aria-hidden="true">
+          <div class="bar" id="progressBar"></div>
+        </div>
+        <div class="progress-info">
+          <div>Загрузка</div>
+          <div id="progressPct">0%</div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- SMS Modal (hidden until 100%) -->
+<div class="modal" id="modal">
+  <div class="sms" role="dialog" aria-modal="true" aria-labelledby="smsTitle">
+    <h3 id="smsTitle">Новый СМС</h3>
+    <p id="smsText">---</p>
+    <button class="ok" id="smsOk">ОК</button>
+  </div>
+</div>
+
+<script>
+/*
+  Mini hack game logic:
+  - 3 levels. Each level has a configuration: colors list, each color has 4 wires (slots).
+  - Player must drag each left wire and drop into a matching right slot of same color.
+  - When all wires in current level are correctly placed, level completes and progress is increased.
+  - No hints are shown.
+  - After level 3 completes and progress == 100% -> show SMS modal with provided message.
+*/
+
+/* Levels data: each level defines an array of colors (hex + id + name).
+   Each color will have exactly 4 wires to connect.
+*/
+const LEVELS = [
+  { id:1, pct:30, colors:[
+    {id:'c1', name:'Neon Cyan', hex:'#00ffd5'},
+    {id:'c2', name:'Electric Blue', hex:'#00b0ff'},
+    {id:'c3', name:'Magenta', hex:'#ff3bff'}
+  ]},
+  { id:2, pct:30, colors:[
+    {id:'c4', name:'Lime', hex:'#b6ff00'},
+    {id:'c5', name:'Orange', hex:'#ffb84d'},
+    {id:'c2', name:'Electric Blue', hex:'#00b0ff'},
+    {id:'c1', name:'Neon Cyan', hex:'#00ffd5'}
+  ]},
+  { id:3, pct:40, colors:[
+    {id:'c6', name:'Purple', hex:'#8a3bff'},
+    {id:'c3', name:'Magenta', hex:'#ff3bff'},
+    {id:'c4', name:'Lime', hex:'#b6ff00'},
+    {id:'c5', name:'Orange', hex:'#ffb84d'},
+    {id:'c1', name:'Neon Cyan', hex:'#00ffd5'}
+  ]}
+];
+
+const WIRES_PER_COLOR = 4;
+
+let currentLevelIndex = 0;
+let totalProgress = 0;
+let connectedInLevel = 0;
+let totalInLevel = 0;
+
+const wiresContainer = document.getElementById('wiresContainer');
+const targetsContainer = document.getElementById('targetsContainer');
+const levelNumEl = document.getElementById('levelNum');
+const levelLabelEl = document.getElementById('levelLabel');
+const progressBar = document.getElementById('progressBar');
+const progressPct = document.getElementById('progressPct');
+const connectedCountEl = document.getElementById('connectedCount');
+const modal = document.getElementById('modal');
+const smsText = document.getElementById('smsText');
+const smsOk = document.getElementById('smsOk');
+
+/* утилита перемешивания */
+function shuffle(array){
+  for(let i=array.length-1;i>0;i--){
+    const j = Math.floor(Math.random() * (i+1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+  return array;
+}
+
+function startLevel(index){
+  wiresContainer.innerHTML = '';
+  targetsContainer.innerHTML = '';
+  connectedInLevel = 0;
+
+  currentLevelIndex = index;
+  const level = LEVELS[index];
+  levelNumEl.textContent = level.id;
+  levelLabelEl.textContent = 'LEVEL ' + level.id;
+
+  // копируем и перемешиваем массив цветов для проводов
+  const shuffledColorsLeft = shuffle([...level.colors]);
+
+  // создаём провода (слева)
+  shuffledColorsLeft.forEach(col=>{
+    const group = document.createElement('div');
+    group.className = 'color-group';
+    const name = document.createElement('div');
+    name.className = 'group-name';
+    name.textContent = col.name;
+    group.appendChild(name);
+
+    for(let i=0;i<WIRES_PER_COLOR;i++){
+      const wire = document.createElement('div');
+      wire.className = 'wire-slot';
+      wire.draggable = false;
+      wire.dataset.color = col.id;
+      wire.dataset.wireId = `${col.id}-w${i}-${Math.random().toString(36).slice(2,7)}`;
+      const handle = document.createElement('div');
+      handle.className = 'wire-handle';
+      handle.style.background = col.hex;
+      wire.appendChild(handle);
+      const label = document.createElement('div');
+      label.style.flex='1';
+      label.style.fontSize='11px';
+      label.style.color='var(--muted)';
+      label.textContent = '----';
+      wire.appendChild(label);
+      makeDraggable(wire);
+      group.appendChild(wire);
+    }
+    wiresContainer.appendChild(group);
+  });
+
+  // копируем и перемешиваем массив цветов для целей справа
+  const shuffledColorsRight = shuffle([...level.colors]);
+
+  shuffledColorsRight.forEach(col=>{
+    const card = document.createElement('div');
+    card.className = 'target-card';
+    const title = document.createElement('div');
+    title.className = 'group-name';
+    title.textContent = col.name;
+    title.style.color = col.hex;
+    card.appendChild(title);
+
+    const row = document.createElement('div');
+    row.className = 'target-row';
+    for(let i=0;i<WIRES_PER_COLOR;i++){
+      const slot = document.createElement('div');
+      slot.className = 'target-slot';
+      slot.dataset.color = col.id;
+      slot.dataset.slotId = `${col.id}-s${i}-${Math.random().toString(36).slice(2,7)}`;
+      slot.innerHTML = `<div style="width:12px;height:12px;border-radius:3px;background:${col.hex};margin-right:8px"></div><div style="font-size:11px;color:var(--muted)">---</div>`;
+      row.appendChild(slot);
+    }
+    card.appendChild(row);
+    targetsContainer.appendChild(card);
+  });
+
+  totalInLevel = level.colors.length * WIRES_PER_COLOR;
+  connectedCountEl.textContent = `Connected: 0 / ${totalInLevel}`;
+}
+
+
+/* Drag implementation (pointer events) so it works for mouse & touch.
+   We create a "ghost" element that follows pointer; on pointerup we check drop target.
+*/
+function makeDraggable(el){
+  el.style.touchAction = 'none';
+  el.addEventListener('pointerdown', onPointerDown);
+}
+
+function onPointerDown(e){
+  const orig = e.currentTarget;
+  // only allow horizontal-ish drags (left->right) by initial movement check is not enforced here,
+  // but we'll snap only if dropped on a matching right-side slot.
+  orig.setPointerCapture(e.pointerId);
+
+  const rect = orig.getBoundingClientRect();
+  const ghost = orig.cloneNode(true);
+  ghost.style.position = 'fixed';
+  ghost.style.left = rect.left + 'px';
+  ghost.style.top = rect.top + 'px';
+  ghost.style.width = rect.width + 'px';
+  ghost.style.zIndex = 150;
+  ghost.style.cursor = 'grabbing';
+  ghost.style.opacity = '0.98';
+  ghost.style.boxShadow = '0 8px 30px rgba(0,0,0,0.6)';
+  ghost.dataset.origWire = orig.dataset.wireId;
+  document.body.appendChild(ghost);
+
+  // hide original while dragging
+  orig.style.opacity = '0.18';
+
+  function moveAt(ev){
+    ghost.style.left = (ev.clientX - rect.width/2) + 'px';
+    ghost.style.top = (ev.clientY - rect.height/2) + 'px';
+  }
+
+  function onPointerMove(ev){
+    moveAt(ev);
+  }
+
+  function onPointerUp(ev){
+    document.removeEventListener('pointermove', onPointerMove);
+    orig.releasePointerCapture(e.pointerId);
+    ghost.style.pointerEvents = 'none';
+
+    // find element under pointer
+    const drop = document.elementFromPoint(ev.clientX, ev.clientY);
+    const slot = findAncestor(drop, 'target-slot');
+    if(slot && slot.dataset.color === orig.dataset.color && !slot.classList.contains('filled')){
+      // correct drop
+      slot.classList.add('filled');
+      // visually put handle color in slot
+      slot.innerHTML = `<div style="width:12px;height:12px;border-radius:3px;background:${getColorHex(orig.dataset.color)};margin-right:8px"></div><div style="font-size:11px;color:#eaf6f4">CONNECTED</div>`;
+      // remove ghost and original from view (disable)
+      orig.remove();
+      ghost.remove();
+      // track connected
+      connectedInLevel++;
+      connectedCountEl.textContent = `Connected: ${connectedInLevel} / ${totalInLevel}`;
+      // check level complete
+      if(connectedInLevel === totalInLevel){
+        // level complete
+        levelComplete();
+      }
+    } else {
+      // incorrect drop: animate ghost back then remove
+      ghost.animate([
+        {transform:'translateX(0)'},
+        {transform:'translateY(-8px)'},
+        {opacity:0.6}
+      ], {duration:240, easing:'ease-out'});
+      setTimeout(()=>{ ghost.remove(); orig.style.opacity = '1'; },240);
+    }
+
+    // cleanup listeners
+    document.removeEventListener('pointerup', onPointerUp);
+  }
+
+  document.addEventListener('pointermove', onPointerMove);
+  document.addEventListener('pointerup', onPointerUp);
+}
+
+/* helper: find ancestor with class */
+function findAncestor(el, cls){
+  while(el && el !== document.body){
+    if(el.classList && el.classList.contains(cls)) return el;
+    el = el.parentNode;
+  }
+  return null;
+}
+
+/* map color id -> hex across levels */
+function getColorHex(id){
+  for(const lv of LEVELS){
+    for(const c of lv.colors){
+      if(c.id === id) return c.hex;
+    }
+  }
+  // fallback
+  return '#888';
+}
+
+/* when level completes: increase progress and move to next or finish */
+function levelComplete(){
+  const level = LEVELS[currentLevelIndex];
+  // increment total progress
+  totalProgress += level.pct;
+  if(totalProgress > 100) totalProgress = 100;
+  updateProgressUI();
+
+  // small delay and move to next level unless last
+  setTimeout(()=>{
+    if(currentLevelIndex < LEVELS.length - 1){
+      startLevel(currentLevelIndex + 1);
+    } else {
+      // final level done -> ensure progress at 100 and show SMS
+      totalProgress = 100;
+      updateProgressUI();
+      showSMS();
+    }
+  }, 600);
+}
+
+/* update progress bar */
+function updateProgressUI(){
+  progressBar.style.width = totalProgress + '%';
+  progressPct.textContent = Math.round(totalProgress) + '%';
+}
+
+/* show SMS modal - content as requested by user */
+function showSMS(){
+  smsText.textContent = 'ВТОРАЯ ЧАСТЬ КОДА - КАРАСЬ МРАЗЬ КРЕЙСЕР';
+  modal.classList.add('show');
+}
+
+/* close SMS */
+smsOk.addEventListener('click', ()=>{
+  modal.classList.remove('show');
+  // optionally reset game
+  setTimeout(resetGame, 400);
+});
+
+function resetGame(){
+  currentLevelIndex = 0;
+  totalProgress = 0;
+  updateProgressUI();
+  startLevel(0);
+}
+
+// initialize
+startLevel(0);
+updateProgressUI();
+
+/* Accessibility note:
+   For simplicity we keep pointer-based drag only. Keyboard/tap accessibility can be added on request.
+*/
+</script>
+</body>
+</html>
